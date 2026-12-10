@@ -7,36 +7,61 @@ from pathlib import Path
 
 import pandas as pd
 
-COLS = {
-    "Identifiant": "id",
-    "Titre": "titre",
-    "Description": "description",
-    "Description longue": "description_longue",
-    "Mots clés": "mots_cles",
-    "URL canonique": "url",
-    "Dernière mise à jour": "maj",
-    "Première date - Début": "date_debut",
-    "Dernière date - Fin": "date_fin",
-    "Nom du lieu": "lieu",
-    "Adresse": "adresse",
-    "Code postal": "code_postal",
-    "Ville": "ville",
-    "Département": "departement",
-    "Région": "region",
-    "Coordonnées géographiques": "coordonnees",
-    "État de l'événement": "etat",
+# Noms de colonnes possibles selon la langue du portail (français ou anglais)
+CANDIDATES = {
+    "id": ["Identifiant", "ID"],
+    "titre": ["Titre", "Title"],
+    "description": ["Description"],
+    "description_longue": ["Description longue", "Long description"],
+    "mots_cles": ["Mots clés", "Keywords"],
+    "url": ["URL canonique", "Canonical URL", "URL"],
+    "maj": ["Dernière mise à jour", "Last update"],
+    "date_debut": ["Première date - Début", "First date - Beginning"],
+    "date_fin": ["Dernière date - Fin", "Last date - End"],
+    "lieu": ["Nom du lieu", "Place name"],
+    "adresse": ["Adresse", "Address"],
+    "code_postal": ["Code postal", "Postal code"],
+    "ville": ["Ville", "City"],
+    "departement": ["Département", "Department"],
+    "region": ["Région", "Region"],
+    "coordonnees": ["Coordonnées géographiques", "Coordinates"],
+    "etat": ["État de l'événement", "Event status", "Status", "State"],
 }
+OPTIONAL = {"etat", "coordonnees", "url", "mots_cles", "description_longue"}
 ID_ANNULE = 6
 TZ = "Europe/Paris"
 
 
+def resolve_columns(available):
+    """Associe les colonnes du fichier à nos noms internes."""
+    mapping, missing = {}, []
+    for key, names in CANDIDATES.items():
+        found = next((n for n in names if n in available), None)
+        if found:
+            mapping[found] = key
+        elif key not in OPTIONAL:
+            missing.append(key)
+    if missing:
+        raise ValueError(f"Colonnes introuvables : {missing}. "
+                         f"Colonnes du fichier : {list(available)}")
+    return mapping
+
+
 def load_raw(path):
     if str(path).endswith(".parquet"):
-        df = pd.read_parquet(path, columns=list(COLS))
+        import pyarrow.parquet as pq
+        mapping = resolve_columns(pq.read_schema(path).names)
+        df = pd.read_parquet(path, columns=list(mapping))
     else:
+        header = pd.read_csv(path, sep=";", encoding="utf-8-sig", nrows=0).columns
+        mapping = resolve_columns(list(header))
         df = pd.read_csv(path, sep=";", encoding="utf-8-sig",
-                         usecols=list(COLS), dtype=str)
-    return df.rename(columns=COLS)
+                         usecols=list(mapping), dtype=str)
+    df = df.rename(columns=mapping)
+    for key in CANDIDATES:          # colonnes facultatives absentes -> vides
+        if key not in df.columns:
+            df[key] = ""
+    return df
 
 
 def clean_html(text):
@@ -113,7 +138,7 @@ def main():
 
     Path(a.output).parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(a.output, index=False)
-    print(f"Date de référence : {ref:%Y-%m-%d}  (à reporter dans RAG_REF_DATE du .env)")
+    print(f"Date de référence : {ref:%Y-%m-%d}  (dernière mise à jour du fichier)")
     print(f"{len(raw)} événements bruts -> {len(df)} retenus ({a.zone_col} = {a.zone})")
     print(f"Période couverte : {df['date_debut'].min():%Y-%m-%d} -> {df['date_fin'].max():%Y-%m-%d}")
     print(f"Longueur moyenne du texte : {df['texte'].str.len().mean():.0f} caractères")
