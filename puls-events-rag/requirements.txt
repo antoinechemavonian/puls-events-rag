@@ -1,0 +1,14 @@
+# Dépendances d'exécution. Pour figer les versions que TU as testées :
+#   pip freeze > requirements.txt   (puis retire les paquets propres à ton OS, ex. pywin32)
+faiss-cpu
+langchain
+langchain-core
+langchain-community
+langchain-mistralai
+langchain-text-splitters
+pandas
+pyarrow
+python-dotenv
+fastapi
+uvicorn
+pydantic
