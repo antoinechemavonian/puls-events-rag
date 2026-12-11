@@ -13,10 +13,12 @@ import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_mistralai import ChatMistralAI
 
-from rag.chain import get_chain
-from rag.evaluation import parse_verdict, retrieval_hit, summarize
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rag.chain import get_chain  # noqa: E402
+from rag.evaluation import parse_verdict, retrieval_hit, summarize  # noqa: E402
+from rag.providers import get_llm  # noqa: E402
 
 JUDGE_PROMPT = """Tu évalues la réponse d'un chatbot d'événements culturels.
 
@@ -35,13 +37,12 @@ def main():
     p.add_argument("--output", default="eval/results.json")
     p.add_argument("--min-score", type=float, default=0.0,
                    help="Code de sortie 1 si le score est inférieur (utile en CI)")
-    p.add_argument("--sleep", type=float, default=1.0, help="Pause entre questions (limites de débit)")
+    p.add_argument("--sleep", type=float, default=8.0, help="Pause entre questions (limites de débit)")
     a = p.parse_args()
 
     items = json.loads(Path(a.eval_set).read_text(encoding="utf-8"))
     chain = get_chain()
-    judge = ChatMistralAI(model=os.getenv("MISTRAL_JUDGE_MODEL", "mistral-small-latest"),
-                          temperature=0)
+    judge = get_llm(temperature=0)
 
     results = []
     for item in items:

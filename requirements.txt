@@ -5,6 +5,9 @@ langchain
 langchain-core
 langchain-community
 langchain-mistralai
+langchain-huggingface
+langchain-openai
+sentence-transformers
 langchain-text-splitters
 pandas
 pyarrow

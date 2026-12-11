@@ -1,7 +1,7 @@
 # Puls-Events : assistant RAG de recommandation d'événements culturels
 
 POC d'un chatbot **RAG** (Retrieval-Augmented Generation) qui répond aux questions sur les événements
-culturels issus d'OpenAgenda. Stack : **LangChain**, **Mistral** (embeddings + génération), **Faiss**, **FastAPI**, **Docker**.
+culturels issus d'OpenAgenda. Stack : **LangChain**, **Mistral Small** (génération, via GitHub Models, gratuit), embeddings locaux **multilingual-e5-small**, **Faiss**, **FastAPI**, **Docker**.
 
 Principe : la question est vectorisée, Faiss retrouve les événements les plus proches, puis Mistral rédige la
 réponse **uniquement à partir de ces événements** (avec lien vers la source). Aucun événement n'est inventé.
@@ -20,7 +20,7 @@ docs/       Rapport technique et présentation
 
 ## Installation
 
-Prérequis : Python 3.11 ou 3.12, une clé API Mistral.
+Prérequis : Python 3.12, un compte GitHub (token GitHub Models). L'API payante de Mistral reste utilisable via `LLM_PROVIDER=mistral` et `EMBEDDINGS_PROVIDER=mistral`.
 
 ```bash
 python -m venv .venv
@@ -103,7 +103,7 @@ correcte / partielle / incorrecte d'un LLM juge comparé à la réponse annotée
 - **Chunks de 800 caractères, chevauchement 100**, avec un en-tête titre / lieu / dates répété dans chaque chunk.
 - **Faiss exact (`IndexFlatL2`) sur vecteurs normalisés** : volume modeste, recherche instantanée et sans perte.
   Un index approximatif (HNSW, IVF) serait utile au-delà de quelques centaines de milliers de vecteurs.
-- **`mistral-embed`** pour les vecteurs, **`mistral-small-latest`** pour la génération (modifiable via `MISTRAL_MODEL`).
+- **`multilingual-e5-small`** (local, gratuit) pour les vecteurs, **Mistral Small** pour la génération via GitHub Models (limites : 8 000 tokens en entrée, quota quotidien).
 - Seuls les événements non terminés à la date de référence sont proposés ; un seul résultat par événement.
 - Prompt strict : réponses limitées aux événements trouvés, refus des questions hors périmètre.
 

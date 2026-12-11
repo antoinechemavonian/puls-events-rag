@@ -1,6 +1,11 @@
 """Construction de l'index vectoriel Faiss à partir des événements pré-traités."""
 import argparse
 import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import time
 from datetime import datetime
 from pathlib import Path
@@ -11,7 +16,6 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-EMBEDDING_MODEL = "mistral-embed"
 
 
 def s(value):
@@ -77,7 +81,7 @@ def main():
                    help="Indexer seulement les N premiers événements (test)")
     a = p.parse_args()
 
-    from langchain_mistralai import MistralAIEmbeddings
+    from rag.providers import get_embeddings
 
     df = pd.read_parquet(a.input)
     if a.limit:
@@ -85,7 +89,7 @@ def main():
     docs = events_to_documents(df, a.chunk_size, a.chunk_overlap)
     print(f"{len(df)} événements -> {len(docs)} chunks")
 
-    store = build_vectorstore(docs, MistralAIEmbeddings(model=EMBEDDING_MODEL))
+    store = build_vectorstore(docs, get_embeddings())
 
     # Vérifications : tout est bien indexé
     if store.index.ntotal != len(docs):
@@ -100,7 +104,7 @@ def main():
     store.save_local(str(out))
     manifest = {
         "built_at": datetime.now().isoformat(timespec="seconds"),
-        "embedding_model": EMBEDDING_MODEL,
+        "embedding_provider": os.getenv("EMBEDDINGS_PROVIDER", "local"),
         "n_events": len(df),
         "n_chunks": len(docs),
         "dimension": store.index.d,

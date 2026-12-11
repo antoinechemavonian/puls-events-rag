@@ -1,7 +1,12 @@
 """Chat en terminal avec le système RAG. --demo lance les scénarios de robustesse."""
 import argparse
 
-from rag.chain import get_chain
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rag.chain import get_chain  # noqa: E402
 
 SCENARIOS = [
     "Quels concerts de jazz puis-je voir prochainement ?",       # cas nominal

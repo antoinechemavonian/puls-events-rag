@@ -7,7 +7,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
-from langchain_mistralai import ChatMistralAI, MistralAIEmbeddings
+from rag.providers import get_embeddings, get_llm
 
 SYSTEM_PROMPT = """Tu es l'assistant culturel de Puls-Events. Tu recommandes des événements à partir de la liste fournie.
 
@@ -22,15 +22,13 @@ Date du jour : {today}."""
 
 
 def load_store(index_dir="data/index"):
-    embeddings = MistralAIEmbeddings(model="mistral-embed")
-    return FAISS.load_local(index_dir, embeddings,
+    return FAISS.load_local(index_dir, get_embeddings(),
                             allow_dangerous_deserialization=True,  # index produit par nous
                             normalize_L2=True)
 
 
 def make_llm():
-    return ChatMistralAI(model=os.getenv("MISTRAL_MODEL", "mistral-small-latest"),
-                         temperature=0.2)
+    return get_llm(temperature=0.2)
 
 
 def retrieve_events(store, question, k=5, ref_date=None, fetch_k=200):
