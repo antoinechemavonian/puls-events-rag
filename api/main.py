@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Puls-Events RAG API",
     version="1.0.0",
-    description="Assistant de recommandation d'événements culturels (RAG : LangChain, Mistral, Faiss).",
+    description="Assistant de recommandation d'événements culturels (RAG : LangChain, Faiss, embeddings locaux).",
     lifespan=lifespan,
 )
 
