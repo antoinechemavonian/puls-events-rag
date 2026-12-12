@@ -7,3 +7,4 @@ data/raw/*
 data/processed/*
 data/index/*
 !data/**/.gitkeep
+data/hf_cache/
