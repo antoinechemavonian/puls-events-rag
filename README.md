@@ -1,7 +1,7 @@
 # Puls-Events : assistant RAG de recommandation d'événements culturels
 
 POC d'un chatbot **RAG** (Retrieval-Augmented Generation) qui répond aux questions sur les événements
-culturels issus d'OpenAgenda. Stack : **LangChain**, **Mistral Small** (génération, via GitHub Models, gratuit), embeddings locaux **multilingual-e5-small**, **Faiss**, **FastAPI**, **Docker**.
+culturels issus d'OpenAgenda. Stack : **LangChain**, **Faiss**, **FastAPI**, **Docker**, embeddings locaux - **`multilingual-e5-small`** (local, gratuit) pour les vecteurs ; **Nemotron** (version gratuite, via OpenRouter) pour la génération, faute d'accès gratuit à l'API Mistral (erreur 402). Quota gratuit limité (de l'ordre de 50 requêtes par jour).
 
 Principe : la question est vectorisée, Faiss retrouve les événements les plus proches, puis Mistral rédige la
 réponse **uniquement à partir de ces événements** (avec lien vers la source). Aucun événement n'est inventé.
@@ -20,14 +20,23 @@ docs/       Rapport technique et présentation
 
 ## Installation
 
-Prérequis : Python 3.12, un compte GitHub (token GitHub Models). L'API payante de Mistral reste utilisable via `LLM_PROVIDER=mistral` et `EMBEDDINGS_PROVIDER=mistral`.
+Prérequis : Python 3.12 et un compte OpenRouter (clé gratuite). L'API de Mistral, payante, reste utilisable via `LLM_PROVIDER=mistral` et `EMBEDDINGS_PROVIDER=mistral`.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements-dev.txt
-cp .env.example .env               # puis renseigner MISTRAL_API_KEY et REBUILD_API_KEY
+cp .env.example .env               # puis renseigner GITHUB_MODELS_TOKEN (clé OpenRouter) et REBUILD_API_KEY
 python scripts/check_env.py        # vérifie l'installation
+python scripts/check_llm.py        # vérifie les embeddings et le modèle
+```
+## Données
+
+Le fichier d'événements (environ 316 Mo) n'est pas versionné. Pour le télécharger :
+
+```bash
+curl -L -f -o data/raw/evenements-publics-openagenda.csv "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/exports/csv?use_labels=true&delimiter=%3B"
 ```
 
 ## Reconstruire l'index à partir des données
@@ -113,3 +122,7 @@ correcte / partielle / incorrecte d'un LLM juge comparé à la réponse annotée
 - Pas d'historique de conversation (hors périmètre du POC), pas d'authentification ni de limitation de débit sur `/ask`.
 - Données figées à la date de l'export : mise à jour via `/rebuild`, à planifier en production.
 - Pistes : filtres explicites par date et lieu, index approximatif, cache, modèle hébergé en local, déploiement cloud.
+
+  ## Documentation
+
+Rapport technique et présentation : dossier `docs/`.
