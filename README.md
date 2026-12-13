@@ -1,9 +1,9 @@
 # Puls-Events : assistant RAG de recommandation d'événements culturels
 
 POC d'un chatbot **RAG** (Retrieval-Augmented Generation) qui répond aux questions sur les événements
-culturels issus d'OpenAgenda. Stack : **LangChain**, **Faiss**, **FastAPI**, **Docker**, embeddings locaux - **`multilingual-e5-small`** (local, gratuit) pour les vecteurs ; **Nemotron** (version gratuite, via OpenRouter) pour la génération, faute d'accès gratuit à l'API Mistral (erreur 402). Quota gratuit limité (de l'ordre de 50 requêtes par jour).
+culturels issus d'OpenAgenda. Stack : **LangChain**, **Faiss**, **FastAPI**, **Docker**, embeddings locaux **multilingual-e5-small**, génération par **Nemotron** (gratuit, via OpenRouter). L'API Mistral reste utilisable en option.
 
-Principe : la question est vectorisée, Faiss retrouve les événements les plus proches, puis Mistral rédige la
+Principe : la question est vectorisée, Faiss retrouve les événements les plus proches, puis le modèle rédige la
 réponse **uniquement à partir de ces événements** (avec lien vers la source). Aucun événement n'est inventé.
 
 ## Structure du dépôt
@@ -12,7 +12,7 @@ réponse **uniquement à partir de ces événements** (avec lien vers la source)
 api/        API FastAPI (/ask, /rebuild, /health)
 rag/        Logique RAG (chaîne LangChain, métriques d'évaluation)
 scripts/    Pré-traitement, construction de l'index, chat terminal, évaluation
-tests/      Tests unitaires (aucun appel Mistral : faux modèles)
+tests/      Tests unitaires (aucun appel externe : faux modèles)
 eval/       Jeu de test annoté (eval_set.json) et résultats
 data/       raw/ (export OpenAgenda), processed/, index/  -> non versionnés
 docs/       Rapport technique et présentation
@@ -31,6 +31,7 @@ cp .env.example .env               # puis renseigner GITHUB_MODELS_TOKEN (clé O
 python scripts/check_env.py        # vérifie l'installation
 python scripts/check_llm.py        # vérifie les embeddings et le modèle
 ```
+
 ## Données
 
 Le fichier d'événements (environ 316 Mo) n'est pas versionné. Pour le télécharger :
@@ -47,7 +48,7 @@ curl -L -f -o data/raw/evenements-publics-openagenda.csv "https://public.opendat
    python scripts/preprocess.py                                   # Île-de-France par défaut
    python scripts/preprocess.py --zone-col departement --zone Paris   # exemple : Paris seul
    ```
-3. Vectorisation et indexation Faiss (appelle l'API Mistral) :
+3. Vectorisation et indexation Faiss (embeddings calculés en local, sans coût) :
    ```bash
    python scripts/build_index.py --limit 200    # essai rapide
    python scripts/build_index.py                # index complet -> data/index/
@@ -112,17 +113,17 @@ correcte / partielle / incorrecte d'un LLM juge comparé à la réponse annotée
 - **Chunks de 800 caractères, chevauchement 100**, avec un en-tête titre / lieu / dates répété dans chaque chunk.
 - **Faiss exact (`IndexFlatL2`) sur vecteurs normalisés** : volume modeste, recherche instantanée et sans perte.
   Un index approximatif (HNSW, IVF) serait utile au-delà de quelques centaines de milliers de vecteurs.
-- **`multilingual-e5-small`** (local, gratuit) pour les vecteurs, **Mistral Small** pour la génération via GitHub Models (limites : 8 000 tokens en entrée, quota quotidien).
+- **`multilingual-e5-small`** (local, gratuit) pour les vecteurs ; **Nemotron** (version gratuite, via OpenRouter) pour la génération, faute d'accès gratuit à l'API Mistral (erreur 402). Quota gratuit limité (de l'ordre de 50 requêtes par jour).
 - Seuls les événements non terminés à la date de référence sont proposés ; un seul résultat par événement.
 - Prompt strict : réponses limitées aux événements trouvés, refus des questions hors périmètre.
 
 ## Limites et pistes d'amélioration
 
-- Chaque question appelle l'API Mistral : connexion Internet et crédits nécessaires.
+- Chaque question appelle un service de génération en ligne : connexion Internet nécessaire, quota gratuit limité.
 - Pas d'historique de conversation (hors périmètre du POC), pas d'authentification ni de limitation de débit sur `/ask`.
 - Données figées à la date de l'export : mise à jour via `/rebuild`, à planifier en production.
 - Pistes : filtres explicites par date et lieu, index approximatif, cache, modèle hébergé en local, déploiement cloud.
 
-  ## Documentation
+## Documentation
 
 Rapport technique et présentation : dossier `docs/`.
